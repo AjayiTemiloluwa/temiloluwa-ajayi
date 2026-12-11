@@ -1,124 +1,92 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { PullCord } from '@/components/ui/PullCord'
 
-const SHARD_COUNT = 12
+/**
+ * ThemeToggle — the portfolio's light / dark switch (same as the BGFH site).
+ *
+ *   md and up  a pull cord: drag the bead down and let go (PullCord, lib/themeFx)
+ *   phones     a round sun/moon button; the new theme wipes in as a circle
+ *              from the button (View Transitions, where the browser has them)
+ *
+ * The cord hangs below the bar, which on a phone would cover the page's first
+ * lines, so phones get the button instead. The theme lives on
+ * <html data-theme>; a tiny script in the layout sets it before first paint.
+ */
+const isDark = () => document.documentElement.dataset.theme === 'dark'
+
+function apply(dark: boolean) {
+  const next = dark ? 'dark' : 'light'
+  document.documentElement.dataset.theme = next
+  try {
+    localStorage.setItem('theme', next)
+  } catch {
+    // storage blocked — the choice still applies for this visit
+  }
+}
+
+type Doc = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }
 
 const SUN = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
     <circle cx={12} cy={12} r={5} />
     <path d="M12 1v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
   </svg>
 )
 
 const MOON = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79" />
   </svg>
 )
 
-export function ThemeToggle() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark')
-  const [pulling, setPulling] = useState<boolean>(false)
-  const [shattering, setShattering] = useState<boolean>(false)
-  const [reduced, setReduced] = useState<boolean>(false)
-  const yankRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const shardRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const isDark = () => document.documentElement.dataset.theme === 'dark'
+function ThemeButton() {
+  const [dark, setDark] = useState(true)
 
   useEffect(() => {
-    setTheme(isDark() ? 'dark' : 'light')
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    setReduced(mq.matches)
-    const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
+    setDark(isDark())
+    const mo = new MutationObserver(() => setDark(isDark()))
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => mo.disconnect()
   }, [])
 
-  const applyTheme = useCallback((next: 'light' | 'dark') => {
-    setTheme(next)
-    document.documentElement.dataset.theme = next
-    try { localStorage.setItem('theme', next) } catch { /* ignore */ }
-  }, [])
-
-  const pull = useCallback(() => {
-    const next: 'light' | 'dark' = isDark() ? 'light' : 'dark'
-    setTheme(next)
-    if (reduced) { applyTheme(next); return }
-    setShattering(true)
-    setPulling(true)
-    shardRef.current = setTimeout(() => { applyTheme(next); setShattering(false) }, 300)
-    yankRef.current = setTimeout(() => { setPulling(false); yankRef.current = null }, 150)
-  }, [applyTheme, reduced])
-
-  useEffect(() => {
-    return () => { if (yankRef.current) clearTimeout(yankRef.current); if (shardRef.current) clearTimeout(shardRef.current) }
-  }, [])
-
-  const on = theme === 'light'
-  const dur = reduced ? '0ms' : pulling ? '120ms' : '400ms'
-  const ease = reduced ? 'linear' : pulling ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)'
-
-  useEffect(() => {
-    if (on || reduced) return
-    const onMove = (e: MouseEvent) => {
-      document.documentElement.style.setProperty('--fx', `${(e.clientX / window.innerWidth) * 100}%`)
-      document.documentElement.style.setProperty('--fy', `${(e.clientY / window.innerHeight) * 100}%`)
-    }
-    window.addEventListener('mousemove', onMove)
-    return () => window.removeEventListener('mousemove', onMove)
-  }, [on, reduced])
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const next = !isDark()
+    const doc = document as Doc
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!doc.startViewTransition || reduced) return apply(next)
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = r.left + r.width / 2
+    const y = r.top + r.height / 2
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    // html.themefx turns off the browser's default cross-fade (globals.css)
+    const html = document.documentElement
+    html.classList.add('themefx')
+    doc.startViewTransition(() => apply(next)).ready.then(() => {
+      html
+        .animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
+        )
+        .finished.finally(() => html.classList.remove('themefx'))
+    })
+  }
 
   return (
-    <button
-      type="button"
-      onClick={pull}
-      role="switch"
-      aria-checked={on}
-      aria-label={on ? 'Switch to dark theme' : 'Switch to light theme'}
-      data-cursor={on ? 'Pull to dim' : 'Pull to brighten'}
-      className="relative inline-flex h-11 w-22 items-center justify-between gap-3 rounded-full border border-fg/20 bg-paper px-3 py-1.5 text-fg transition-colors hover:border-fg/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-95 overflow-hidden"
-    >
-      {!on && <div className="flashlight-beam" />}
-
-      {on ? SUN : MOON}
-
-      {shattering && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-          {Array.from({ length: SHARD_COUNT }, (_, i) => {
-            const angle = (i / SHARD_COUNT) * Math.PI * 2
-            const dist = 40 + i * 14
-            const dx = Math.round(Math.cos(angle) * dist)
-            const dy = Math.round(Math.sin(angle) * dist)
-            const rot = Math.round((Math.random() - 0.5) * 180)
-            return (
-              <div
-                key={i}
-                className="glass-shard"
-                style={{ '--dx': `${dx}px`, '--dy': `${dy}px`, '--rot': `${rot}deg` } as React.CSSProperties}
-              />
-            )
-          })}
-        </div>
-      )}
-
-      <div className="relative flex h-6 w-11 items-center shrink-0">
-        <div className="absolute -top-1 left-[46%] w-3 h-1 rounded-full bg-fg/20" />
-        <div
-          className="absolute top-2 left-1/2 -translate-x-1/2 w-[1px] bg-fg/40"
-          style={{ height: pulling ? 19 : 10, transition: `height ${dur} ${ease}` }}
-        />
-        <div
-          className="absolute left-1/2 -translate-x-1/2 w-3 h-3 rounded-full border border-fg/50 bg-paper shadow-sm"
-          style={{ top: pulling ? 17 : 9, transition: `top ${dur} ${ease}` }}
-        />
-        <div
-          className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-8 h-3 rounded-full border border-fg/40 bg-fg/10 flex items-center ${on ? 'justify-start pl-1' : 'justify-end pr-1'} transition-all duration-300 ease-out ${reduced ? 'duration-0' : ''}`}
-        >
-          <div className="w-2 h-2 rounded-full bg-fg shadow-sm" />
-        </div>
-      </div>
+    <button type="button" onClick={toggle} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} className="icon-btn md:hidden">
+      {dark ? SUN : MOON}
     </button>
+  )
+}
+
+export function ThemeToggle() {
+  return (
+    <>
+      <span className="hidden md:contents">
+        <PullCord isDark={isDark} apply={apply} bgVar="--bg-rgb" watch={['data-theme']} />
+      </span>
+      <ThemeButton />
+    </>
   )
 }

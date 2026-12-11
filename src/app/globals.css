@@ -640,89 +640,260 @@ html[data-paint-flood]::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 html[data-paint-flood]::view-transition-new(root) { z-index: 2; }
-/* ── Pull-cord theme toggle: glass shatter + silk pull ── */
-.glass-shard {
+
+/* ═════ Pull cord · theme flips · scroll mood (lib/themeFx.ts, PullCord, ScrollMood) ═════ */
+
+/* Theme flips run as View Transitions; themeFx animates the pseudo-elements itself. */
+html.themefx::view-transition-old(root),
+html.themefx::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.themefx::view-transition-new(root) { z-index: 2; }
+html.themefx-shatter::view-transition-old(root) {
+  z-index: 3;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* The switch: a bulb with a cord hanging from it. */
+.pullcord {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 28px;
+  height: 32px;
+  color: rgb(var(--fg-rgb));
+}
+.pullcord-bulb {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 2px;
-  filter: blur(0.5px);
-  transform-origin: 50% 50%;
-  animation: glass-shatter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  will-change: transform, opacity;
+  left: 5px;
+  top: 0;
+  overflow: visible;
   pointer-events: none;
 }
-@keyframes glass-shatter {
-  from {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot)) scale(0.2);
-    opacity: 0;
-  }
+.pullcord-glass {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+  stroke-width: 1.3;
+  transition: fill 0.45s ease, filter 0.45s ease, stroke-opacity 0.45s ease;
 }
-.flashlight-beam {
+.pullcord-filament {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.45s ease, stroke-opacity 0.45s ease;
+}
+.pullcord-cap {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+.pullcord[data-on] .pullcord-glass {
+  fill: rgb(255 214 92);
+  stroke-opacity: 0.75;
+  filter: drop-shadow(0 0 5px rgb(255 196 60 / 0.85)) drop-shadow(0 0 14px rgb(255 196 60 / 0.45));
+}
+.pullcord[data-on] .pullcord-filament {
+  stroke: rgb(150 70 0);
+  stroke-opacity: 0.9;
+}
+.pullcord-cord {
+  position: absolute;
+  left: -46px;
+  top: 22px;
+  overflow: visible;
+  pointer-events: none;
+}
+.pullcord-cord path {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+}
+.pullcord-bead {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  padding-top: 7px;
+  border-radius: 999px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 14px 7px;
+  will-change: transform;
+}
+.pullcord[data-grab] .pullcord-bead { cursor: grabbing; }
+.pullcord-bead:focus { outline: none; }
+.pullcord-bead:focus-visible .pullcord-knob {
+  outline: 2px solid rgb(var(--accent-rgb) / 0.8);
+  outline-offset: 3px;
+}
+.pullcord-knob {
+  display: block;
+  width: 10px;
+  height: 17px;
+  border-radius: 5px 5px 6px 6px;
+  background: linear-gradient(180deg, rgb(var(--accent-rgb)), rgb(var(--accent-dim-rgb)));
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
+}
+/* lights off: the pull glows, so it can be found in the dark */
+.pullcord:not([data-on]) .pullcord-knob {
+  box-shadow: 0 0 10px rgb(var(--accent-rgb) / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.pullcord[data-armed] .pullcord-knob,
+.pullcord[data-flash] .pullcord-knob {
+  transform: scale(1.15);
+  box-shadow: 0 0 16px rgb(var(--accent-rgb) / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+.pullcord-label {
+  position: absolute;
+  top: 92px;
+  right: -8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(var(--fg-rgb) / 0.92);
+  color: rgb(var(--bg-rgb));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.pullcord-label:not(:empty) {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sunset scroll: the page warms toward dusk the further you read. */
+.scrollmood-sunset {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  pointer-events: none;
-  background: radial-gradient(650px at var(--fx, 50%) var(--fy, 50%), rgba(255 244 210 / 0.18), transparent 55%);
-/* ── Scroll effects: pond ripple, sunset scroll, pour scroll ── */
-/* Pond ripple — click anywhere for expanding rings */
-.ripple {
-  position: relative;
+  z-index: 35;
   overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.6;
 }
-.ripple::after {
+:root[data-theme='dark'] .scrollmood-sunset {
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+.scrollmood-sunset[data-lite] { mix-blend-mode: normal; opacity: 0.3; }
+:root[data-theme='dark'] .scrollmood-sunset[data-lite] { opacity: 0.4; }
+.scrollmood-sky,
+.scrollmood-dusk {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+}
+.scrollmood-sky {
+  background: linear-gradient(to top, rgb(255 166 108) 0%, rgb(255 204 158) 16%, rgb(255 234 208) 32%, rgb(255 255 255 / 0) 60%);
+}
+.scrollmood-dusk {
+  background: linear-gradient(to top, rgb(234 116 112) 0%, rgb(214 148 186) 18%, rgb(196 186 228) 38%, rgb(255 255 255 / 0) 70%);
+}
+.scrollmood-sun {
+  position: absolute;
+  left: 70%;
+  top: 0;
+  width: 56vmin;
+  height: 56vmin;
+  margin-top: -28vmin;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, rgb(255 140 70) 0 22%, rgb(255 178 120 / 0.75) 36%, rgb(255 222 190 / 0) 68%);
+  will-change: transform, opacity;
+}
+:root[data-theme='dark'] .scrollmood-sky {
+  background: linear-gradient(to top, rgb(130 50 16) 0%, rgb(86 32 24) 20%, rgb(30 12 10) 38%, rgb(0 0 0 / 0) 58%);
+}
+:root[data-theme='dark'] .scrollmood-dusk {
+  background: linear-gradient(to top, rgb(120 32 64) 0%, rgb(70 28 92) 22%, rgb(24 14 44) 42%, rgb(0 0 0 / 0) 64%);
+}
+:root[data-theme='dark'] .scrollmood-sun {
+  background: radial-gradient(circle, rgb(255 120 40) 0 18%, rgb(190 60 20 / 0.6) 34%, rgb(0 0 0 / 0) 66%);
+}
+
+/* Pour scroll: a glass tube on the right edge fills as you read. */
+.scrollmood-pour {
+  position: fixed;
+  right: 10px;
+  top: 50%;
+  z-index: 36;
+  width: 6px;
+  height: 34vh;
+  margin-top: -17vh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.scrollmood-tube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--fg-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg-rgb) / 0.16);
+}
+.scrollmood-liquid {
+  position: absolute;
+  inset: -6% 0 0 0;
+  border-radius: 3px 3px 0 0;
+  background:
+    radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.55) 0 0.7px, transparent 1.2px) 0 0 / 6px 14px,
+    linear-gradient(to bottom, rgb(var(--accent-rgb)), rgb(var(--accent-dim-rgb)));
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4);
+  transform: translate3d(0, 100%, 0);
+  will-change: transform;
+}
+.scrollmood-stream {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  width: 2px;
+  height: 7vh;
+  margin-left: -1px;
+  overflow: hidden;
+  border-radius: 2px;
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%);
+  mask-image: linear-gradient(to bottom, transparent, #000 45%);
+}
+.scrollmood-stream::before {
   content: "";
   position: absolute;
-  border-radius: 50%;
-  transform: scale(0);
-  animation: ripple 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  background: rgba(255, 255, 255, 0.35);
-  pointer-events: none;
+  left: 0;
+  right: 0;
+  top: -100%;
+  height: 200%;
+  background: repeating-linear-gradient(to bottom, rgb(var(--accent-rgb)) 0 7px, transparent 7px 11px);
+  animation: scrollmood-pour 0.32s linear infinite;
 }
-@keyframes ripple {
-  to {
-    transform: scale(3);
-    opacity: 0;
-  }
+@keyframes scrollmood-pour {
+  to { transform: translateY(22px); }
 }
-
-/* Sunset scroll — background shifts toward sunset as you scroll */
-html.sunset-scroll {
-  transition: background 0.3s ease;
+@media (max-width: 767px) {
+  .scrollmood-pour { right: 4px; width: 4px; height: 26vh; margin-top: -13vh; }
 }
-.sunset-band {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    var(--bg),
-    var(--sunset-color, rgba(255, 120, 60, 0.15))
-  );
-  transition: opacity 0.4s ease;
-  opacity: 0;
-}
-html.sunset-scroll .sunset-band { opacity: 1; }
-
-/* Pour scroll — liquid reveal for sections on scroll */
-.pour-reveal {
-  opacity: 0;
-  transform: translateY(24px) scale(0.98);
-  animation: pour-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.pour-reveal:nth-child(2n) { animation-delay: 0.15s; }
-.pour-reveal:nth-child(3n) { animation-delay: 0.3s; }
-@keyframes pour-reveal {
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
+@media (prefers-reduced-motion: reduce) {
+  .scrollmood-sunset,
+  .scrollmood-pour { display: none; }
 }
