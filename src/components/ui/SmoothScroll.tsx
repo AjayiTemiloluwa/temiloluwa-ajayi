@@ -5,7 +5,21 @@ import type Lenis from 'lenis'
 import { gsap, ScrollTrigger, hasFinePointer, prefersReducedMotion } from '@/lib/gsap'
 
 /**
- * SmoothScroll — Lenis smooth scrolling on mouse and trackpad devices,
+ * A trackpad, not a notched mouse wheel? Mouse notches report wheelDelta in
+ * steps of 120 (Chrome, Edge, Safari) or scroll by lines (Firefox); trackpads
+ * send small, uneven pixel deltas and often a sideways component. A wrong guess
+ * is harmless: it only means native scrolling.
+ */
+export function looksLikeTrackpad(e: WheelEvent): boolean {
+  if (e.deltaMode !== 0) return false
+  if (e.deltaX !== 0) return true
+  const wd = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY
+  if (typeof wd === 'number' && wd !== 0) return wd % 120 !== 0
+  return !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 4
+}
+
+/**
+ * SmoothScroll — Lenis smooth scrolling for mouse wheels (trackpads scroll natively),
  * driven by GSAP's ticker so smooth scroll and every ScrollTrigger
  * (pins, scrubs, snaps) read the same scroll position on the same
  * frame. Touch devices keep native scrolling.
@@ -16,6 +30,7 @@ export function SmoothScroll() {
 
     let cancelled = false
     let lenis: Lenis | null = null
+    let trackpad = false
     const tick = (time: number) => lenis?.raf(time * 1000)
 
     import('lenis')
@@ -29,7 +44,16 @@ export function SmoothScroll() {
           // then ignored here and that section steps through its own story.
           // (Not lenis.stop(): that sets overflow:clip, which blocks scripted
           // glides too and hides the scrollbar, shifting the whole layout.)
-          virtualScroll: () => !document.documentElement.hasAttribute('data-scroll-hold'),
+          virtualScroll: ({ event }) => {
+            if (document.documentElement.hasAttribute('data-scroll-hold')) return false
+            // Trackpads already glide (the OS adds momentum). Smoothing them again in
+            // JavaScript made two-finger scrolling feel heavy or stuck whenever the
+            // page was busy (3D portrait, paint). Once a trackpad is seen, its wheel
+            // events scroll natively; a notched mouse wheel keeps the smooth glide.
+            if (!trackpad && event.type === 'wheel' && looksLikeTrackpad(event as WheelEvent)) trackpad = true
+            if (lenis) lenis.options.smoothWheel = !trackpad
+            return true
+          },
         })
         lenis.on('scroll', ScrollTrigger.update)
         gsap.ticker.add(tick)
