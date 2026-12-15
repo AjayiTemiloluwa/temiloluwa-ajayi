@@ -77,10 +77,15 @@ export function Hero() {
           className="display relative mt-8 leading-[0.86] sm:mt-10"
           style={{ fontSize: 'clamp(3.6rem, 13.2vw, 12.5rem)', letterSpacing: '-0.06em' }}
         >
-          <FluidText text={profile.firstName} strength={26} radius={180} />
-          <br />
-          <span className="text-accent">
-            <FluidText text={`${profile.middleName} ${profile.lastName}`} strength={26} radius={180} />
+          {/* the name as one plain phrase for search engines and screen readers; the
+              animated letters below are split per character, so they are hidden from both */}
+          <span className="sr-only">{profile.name}</span>
+          <span aria-hidden="true">
+            <FluidText text={profile.firstName} strength={26} radius={180} />
+            <br />
+            <span className="text-accent">
+              <FluidText text={`${profile.middleName} ${profile.lastName}`} strength={26} radius={180} />
+            </span>
           </span>
         </h1>
 
