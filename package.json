@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check:sources": "node scripts/check-sources.mjs"
+    "check:sources": "node scripts/check-sources.mjs",
+    "build:cf": "node scripts/build-cf.mjs",
+    "deploy:cf": "node scripts/build-cf.mjs --deploy"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

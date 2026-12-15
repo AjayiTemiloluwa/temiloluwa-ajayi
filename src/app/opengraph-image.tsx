@@ -47,3 +47,6 @@ export default function OpengraphImage() {
     size,
   )
 }
+
+// built once at build time (needed for the static Cloudflare copy)
+export const dynamic = 'force-static'

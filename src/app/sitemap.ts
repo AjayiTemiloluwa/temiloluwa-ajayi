@@ -10,3 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: path === '' ? 1 : 0.7,
   }))
 }
+
+// built once at build time (needed for the static Cloudflare copy)
+export const dynamic = 'force-static'

@@ -7,3 +7,6 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${profile.siteUrl}/sitemap.xml`,
   }
 }
+
+// built once at build time (needed for the static Cloudflare copy)
+export const dynamic = 'force-static'
