@@ -1,5 +1,6 @@
 /**
- * Search-engine ownership checks. Google Search Console → Add property → URL prefix →
+ * Search-engine ownership checks. Google is verified with the FILE public/google812938b06deb3e57.html
+ * (never delete it: Google re-checks and drops ownership). The HTML-tag method below also works: Google Search Console → Add property → URL prefix →
  * HTML tag gives a line like
  *   <meta name="google-site-verification" content="AbC123..." />
  * Put only the content value here (one per property if Google gives different ones),
