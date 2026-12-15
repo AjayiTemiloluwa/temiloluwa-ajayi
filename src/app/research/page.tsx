@@ -14,6 +14,7 @@ import { Cited } from '@/components/ui/Cited'
  */
 export const metadata = {
   title: 'Research',
+  alternates: { canonical: '/research' },
   description:
     'Four draft manuscripts on machine learning for well-kick detection, gas-flaring analytics and fracturing-fluid design, with methods, results, limits and the drafts to download.',
 }

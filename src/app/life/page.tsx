@@ -13,6 +13,7 @@ import { CONTAINER, Reveal } from '@/components/ui/Editorial'
  */
 export const metadata = {
   title: 'Life',
+  alternates: { canonical: '/life' },
   description: 'Year by year from 2026 back to 2021: every role, project, manuscript, credential and award.',
 }
 

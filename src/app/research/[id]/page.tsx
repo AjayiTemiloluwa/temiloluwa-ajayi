@@ -22,7 +22,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const study = studyById((await params).id)
   if (!study) return {}
-  return { title: study.short, description: study.method.slice(0, 155) }
+  return { title: study.short, description: study.method.slice(0, 155), alternates: { canonical: `/research/${study.id}` } }
 }
 
 export default async function StudyPage({ params }: { params: Promise<{ id: string }> }) {

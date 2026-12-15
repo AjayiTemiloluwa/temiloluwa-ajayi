@@ -8,6 +8,7 @@ import { PageShell } from '@/components/PageShell'
  */
 export const metadata = {
   title: 'Credentials',
+  alternates: { canonical: '/credentials' },
   description:
     'Google Data Analytics, Dataquest, the Aspire Leaders Program, and recognition from SPE and NHEF, each with its issuer, date and proof.',
 }

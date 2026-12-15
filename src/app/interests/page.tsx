@@ -11,6 +11,7 @@ import { CONTAINER, Section } from '@/components/ui/Editorial'
  */
 export const metadata = {
   title: 'Interests',
+  alternates: { canonical: '/interests' },
   description:
     'The interests behind my work (AI, energy, finance, teaching and data) and life outside it: cooking, calisthenics, gaming, electrical work and sound engineering.',
 }

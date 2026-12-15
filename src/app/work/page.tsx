@@ -7,6 +7,7 @@ import { PageShell } from '@/components/PageShell'
  */
 export const metadata = {
   title: 'Work',
+  alternates: { canonical: '/work' },
   description: 'A compliance platform, automation and data pipelines I built at Sankore Investment, SLB Nigeria and GOLEARN Africa.',
 }
 

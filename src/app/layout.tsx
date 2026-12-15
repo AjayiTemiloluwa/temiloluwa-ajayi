@@ -30,6 +30,8 @@ export const metadata: Metadata = {
   // Sub-pages set a short title ("Work") and inherit the name from here.
   title: { default: siteTitle, template: `%s — ${profile.name}` },
   description: profile.statement,
+  // the one address Google should list (each page sets its own path)
+  alternates: { canonical: "/" },
   keywords: [
     "Temiloluwa Ajayi",
     "Climate Fintech",
