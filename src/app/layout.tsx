@@ -7,8 +7,12 @@ import { SmoothScroll } from "@/components/ui/SmoothScroll";
 import { TouchFx } from "@/components/ui/TouchFx";
 import { TextFx } from "@/components/ui/TextFx";
 import { PageTransition } from "@/components/ui/PageTransition";
-import { profile } from "@/data/resume";
+import { profile, focusAxes, marqueeItems } from "@/data/resume";
+import { experience } from "@/data/experience";
+import { googleSiteVerification, bingSiteVerification } from "@/data/seo";
 import "./globals.css";
+
+const currentRole = experience.find((r) => r.current);
 
 // Two families: Inter for running copy and labels, Inter Tight (a
 // heavy, tightly spaced grotesk) for everything set at display scale.
@@ -34,6 +38,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   keywords: [
     "Temiloluwa Ajayi",
+    "Temiloluwa Samuel Ajayi",
+    "Ajayi Temiloluwa",
+    "AI & Automation Analyst",
+    "Petroleum Engineering",
+    "University of Ibadan",
+    "WorldQuant University",
     "Climate Fintech",
     "Sustainable Energy",
     "AI",
@@ -52,6 +62,13 @@ export const metadata: Metadata = {
     type: "website",
     siteName: profile.name,
     locale: "en_NG",
+  },
+  twitter: { card: "summary_large_image", title: siteTitle, description: profile.statement },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+  // ownership checks for Google Search Console / Bing Webmaster Tools (src/data/seo.ts)
+  verification: {
+    ...(googleSiteVerification.length ? { google: googleSiteVerification } : {}),
+    ...(bingSiteVerification.length ? { other: { "msvalidate.01": bingSiteVerification } } : {}),
   },
 };
 
@@ -78,12 +95,30 @@ const personJsonLd = {
   name: profile.name,
   jobTitle: profile.role,
   email: `mailto:${profile.email}`,
+  alternateName: ["Temiloluwa Ajayi", "Ajayi Temiloluwa"],
+  givenName: profile.firstName,
+  additionalName: profile.middleName,
+  familyName: profile.lastName,
   url: profile.siteUrl,
+  image: `${profile.siteUrl}/opengraph-image`,
+  description: profile.statement,
+  address: { "@type": "PostalAddress", addressLocality: "Lagos", addressCountry: "NG" },
+  ...(currentRole ? { worksFor: { "@type": "Organization", name: currentRole.org } } : {}),
+  knowsAbout: [...focusAxes, ...marqueeItems],
   sameAs: [profile.github, profile.linkedin],
   alumniOf: [
     { "@type": "CollegeOrUniversity", name: "University of Ibadan" },
     { "@type": "CollegeOrUniversity", name: "WorldQuant University" },
   ],
+};
+
+/** The site itself, so search engines show the name as the site name. */
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: profile.name,
+  alternateName: "Temiloluwa Ajayi",
+  url: profile.siteUrl,
 };
 
 export default function RootLayout({
@@ -104,6 +139,10 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         <CursorGlow />
         <ScrollRipples />
