@@ -33,4 +33,9 @@ console.log(`segment files copied to their requested names: ${fixed}`)
 // The link-preview image is exported as a file with no extension; without this Cloudflare
 // serves it as application/octet-stream and WhatsApp/LinkedIn may skip the preview.
 writeFileSync('out/_headers', '/opengraph-image\n  Content-Type: image/png\n')
+
+// Cloudflare strips ".html" with a 308 redirect, but Google's ownership check wants the
+// verification file at its exact name: serve it there directly (200 = rewrite, not redirect).
+const googleFiles = readdirSync('out').filter((f) => /^google[0-9a-f]+\.html$/.test(f))
+writeFileSync('out/_redirects', googleFiles.map((f) => `/${f} /${f.replace(/\.html$/, '')} 200`).join('\n') + '\n')
 if (process.argv.includes('--deploy')) run(`npx -y wrangler@4 pages deploy out --project-name ${PROJECT} --branch main --commit-dirty=true`)
